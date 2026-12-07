@@ -2192,7 +2192,7 @@ class FolderAlbumCreator():
         cannot contain are fetched, and only their livePhotoVideoId is kept, so that no second full asset list is held in memory.
 
         :param is_not_in_album: Flag indicating whether asset_list only contains assets that are not part of an album.
-                If True, all timeline and archived assets are fetched to find static components.
+                If True, timeline and archived assets in an album are fetched to find static components.
         :param find_archived: Flag indicating whether asset_list contains archived assets. If False, archived assets are fetched
                 to find static components.
 
@@ -2209,24 +2209,45 @@ class FolderAlbumCreator():
 
         # Video component IDs referenced by static components
         live_photo_video_ids = {asset.live_photo_video_id for asset in asset_list if asset.live_photo_video_id is not None}
-        # Fetch the assets asset_list cannot contain: all timeline assets if asset_list only contains assets not in an album,
-        # all archived assets if asset_list does not contain archived ones or only those not in an album
-        search_options_to_fetch = []
+        # Fetch exactly the assets asset_list cannot contain:
+        # - timeline and archived assets in an album, if asset_list only contains assets not in an album
+        # - archived assets, if asset_list does not contain archived ones (only those not in an album if the first filter
+        #   already covers the ones in an album)
+        logging.debug("is_not_in_album = %s", is_not_in_album)
+        logging.debug("find_archived = %s", find_archived)
+        search_filters: list[SearchFilter] = []
         if is_not_in_album:
-            search_options_to_fetch.append(MetadataSearchDto(isNotInAlbum=False))
-        if is_not_in_album or not find_archived:
-            search_options_to_fetch.append(MetadataSearchDto(isNotInAlbum=False, visibility=AssetVisibility.ARCHIVE))
-        if search_options_to_fetch:
+            search_filters.append(SearchFilter(has_albums=BoolFilter(eq=True),
+                                               visibility=EnumFilterAssetVisibility(var_in=[AssetVisibility.TIMELINE, AssetVisibility.ARCHIVE])))
+        if not find_archived:
+            archive_filter = SearchFilter(visibility=EnumFilterAssetVisibility(var_in=[AssetVisibility.ARCHIVE]))
+            if is_not_in_album:
+                archive_filter.has_albums = BoolFilter(eq=False)
+            search_filters.append(archive_filter)
+        if search_filters:
             logging.debug("Fetching additional assets for live photo video component check")
-            # Future: Remove legacy calls when Immich removed the deprecated fields from /search/metadata
-            try:
-                for search_options in search_options_to_fetch:
-                    live_photo_video_ids.update(asset.live_photo_video_id for asset in self.api_client.fetch_assets_with_options(search_options)
-                                                if asset.live_photo_video_id is not None)
-            except BadRequestException:
-                # Use an empty filter to fetch all assets
-                live_photo_video_ids.update(asset.live_photo_video_id for asset in self.api_client.fetch_assets_with_filter(SearchFilter())
+
+        # Future: Remove this legacy block when Immich removed the deprecated fields from /search/metadata
+        # The legacy options cannot filter for assets in an album, so all assets of the missing visibilities are fetched
+        legacy_search_options: list[MetadataSearchDto] = []
+        if is_not_in_album:
+            legacy_search_options.append(MetadataSearchDto(visibility=AssetVisibility.TIMELINE))
+        if is_not_in_album or not find_archived:
+            legacy_search_options.append(MetadataSearchDto(visibility=AssetVisibility.ARCHIVE))
+        try:
+            for search_options in legacy_search_options:
+                logging.debug("Search options: %s", search_options)
+                live_photo_video_ids.update(asset.live_photo_video_id for asset in self.api_client.fetch_assets_with_options(search_options)
                                             if asset.live_photo_video_id is not None)
+            # Legacy fetch succeeded, nothing left to fetch with search filters
+            search_filters = []
+        except BadRequestException:
+            pass
+        # End of legacy block
+
+        for search_filter in search_filters:
+            live_photo_video_ids.update(asset.live_photo_video_id for asset in self.api_client.fetch_assets_with_filter(search_filter)
+                                        if asset.live_photo_video_id is not None)
 
         # Find all video components
         video_component_ids = video_asset_ids & live_photo_video_ids
