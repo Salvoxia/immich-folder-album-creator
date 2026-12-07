@@ -1,5 +1,5 @@
-FROM python:3.15.2-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 LABEL maintainer="Salvoxia <salvoxia@blindfish.info>"
+FROM python:3.15.2-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 ARG TARGETPLATFORM
 
 # Latest releases available at https://github.com/aptible/supercronic/releases
@@ -20,11 +20,9 @@ RUN <<EOT
         *) exit 1 ;;
     esac
     if [ "$TARGETPLATFORM" = "linux/arm/v7" ]; then
-      apk add --no-cache gcc=15.2.0-r5
-      apk add --no-cache musl-dev=1.2.6-r3
+      apk add --no-cache gcc musl-dev
     fi
-    apk add --no-cache tini=0.19.0-r3
-    apk add --no-cache curl=8.23.0-r0
+    apk add --no-cache tini curl
     pip install --no-cache-dir -r /script/requirements.txt
     chmod +x /script/setup_cron.sh /script/immich_auto_album.sh
     rm -rf /tmp/* /var/tmp/* /var/cache/apk/* /var/cache/distfiles/*
