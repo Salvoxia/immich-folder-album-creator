@@ -1,8 +1,12 @@
 {
   "packageRules": [
     {
-      "matchFileNames": ["Dockerfile"],
-      "matchDatasources": ["apk"],
+      "matchFileNames": [
+        "Dockerfile"
+      ],
+      "matchDatasources": [
+        "apk"
+      ],
       "registryUrls": [
         "https://dl-cdn.alpinelinux.org/alpine?branch=v3.24&components=main,community&arch=x86_64"
       ]
@@ -12,14 +16,27 @@
     {
       "description": "Update APK packages in Dockerfile RUN statements with HEREDOC",
       "customType": "regex",
-      "fileMatch": ["^Dockerfile$", "^Dockerfile\\.[^/]*$"],
-      
+      "fileMatch": [
+        "^Dockerfile$",
+        "^Dockerfile\\.[^/]*$"
+      ],
       "matchStrings": [
         "apk\\s+add\\s+(?:--[^\\s]+\\s+)*(?<depName>[a-z0-9][a-z0-9._+-]*)=(?<currentValue>\\d+[^\\s]*)(?:\\s|$)"
       ],
-      
       "datasourceTemplate": "apk",
       "versioningTemplate": "apk"
+    },
+    {
+      "description": "Update versions annotated with a '# renovate:' comment in Dockerfile ARG/ENV statements",
+      "customType": "regex",
+      "fileMatch": [
+        "^Dockerfile$",
+        "^Dockerfile\\.[^/]*$"
+      ],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?\\s*\\n(?:ARG|ENV)\\s+[A-Z0-9_]+=(?<currentValue>[^\\s]+)"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
     }
   ]
 }
