@@ -497,7 +497,7 @@ class ApiClient:
             # Only add the hasAlbums filter if we only want assets that are not assigned to any album
             # Otherwise omit the filter completely to get assets in albums as well as assets without albums
             if is_not_in_album:
-                search_filter.hasAlbums = BoolFilter(eq = not is_not_in_album)
+                search_filter.has_albums = BoolFilter(eq = not is_not_in_album)
             asset_list = self.fetch_assets_with_filter(search_filter)
 
         return asset_list
