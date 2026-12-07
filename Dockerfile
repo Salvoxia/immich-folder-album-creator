@@ -5,7 +5,7 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 
 # renovate: datasource=github-tags depName=aptible/supercronic
-ARG SUPERCRONIC_VERSION=v0.2.51
+ARG SUPERCRONIC_VERSION=v0.2.52
 
 ADD https://github.com/aptible/supercronic.git#${SUPERCRONIC_VERSION} /src
 WORKDIR /src
