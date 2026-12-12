@@ -19,7 +19,7 @@ RUN <<EOT
     go build -trimpath -ldflags="-s -w -X 'main.Version=${SUPERCRONIC_VERSION}'" -o /out/supercronic .
 EOT
 
-FROM python:3.15.3-alpine3.24@sha256:6947c3eacf26112c4cfe9197abade4e09c985bf27213f8be46a86e0c7a51a71e
+FROM python:3.15.3-alpine3.24@sha256:550c6ac9dec1fe3330ce2d0e5532f1455f3ef81b16a4b0c23f41e7ea19edf919
 LABEL maintainer="Salvoxia <salvoxia@blindfish.info>"
 ARG TARGETPLATFORM
 
